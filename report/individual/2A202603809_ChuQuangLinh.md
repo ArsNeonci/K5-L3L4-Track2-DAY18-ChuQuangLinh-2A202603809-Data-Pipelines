@@ -40,7 +40,7 @@ Lệnh chạy từ root trên PowerShell (các lệnh dùng đúng Python trong 
 .venv\Scripts\python.exe lab/results/reproduce_evidence.py
 ```
 
-Log pytest được lưu qua `2>&1 | Tee-Object -FilePath ...`, kiểm tra `$LASTEXITCODE` ngay sau mỗi lệnh. Cả hai lượt kiểm thử cuối trả exit code 0.
+Các lượt đầu lưu log qua `2>&1 | Tee-Object -FilePath ...` và kiểm tra `$LASTEXITCODE`. Vì PowerShell lưu UTF-16 khiến Git coi log là binary, lượt cuối chạy lại đúng các lệnh bằng Python `subprocess.run`, gộp stderr vào stdout, đặt `PYTHONIOENCODING=utf-8` và ghi nguyên byte output vào file. Cả hai lượt kiểm thử cuối trả exit code 0; không sửa tay kết quả.
 
 ### M1 — Delete Visibility
 
