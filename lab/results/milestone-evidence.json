@@ -1,0 +1,221 @@
+{
+  "code_commit": "2e0f98397260f971282eb9a1cd106914769da098",
+  "environment": {
+    "python": "3.12.6",
+    "platform": "Windows-11-10.0.26300-SP0",
+    "packages": {
+      "pytest": "8.4.2",
+      "colorama": "0.4.6",
+      "iniconfig": "2.3.1",
+      "packaging": "26.4",
+      "pluggy": "1.7.0",
+      "pygments": "2.21.0"
+    }
+  },
+  "m1": {
+    "batch_shipment_ids": [
+      "LX-1001",
+      "LX-1002",
+      "LX-1003",
+      "LX-1004",
+      "LX-1005",
+      "LX-1006",
+      "LX-1007",
+      "LX-1008",
+      "LX-HOP-001"
+    ],
+    "batch_saw_delete": false,
+    "batch_saw_intermediate_failed": false,
+    "cdc_delete_events": [
+      {
+        "key": "LX-DEL-001",
+        "value": {
+          "op": "d",
+          "lsn": 14,
+          "ts_ms": 1764664000000,
+          "before": {
+            "cod_amount_vnd": 1500000,
+            "depot_id": "HN-CG",
+            "shipment_id": "LX-DEL-001",
+            "status": "CREATED",
+            "updated_at_ms": 1764657900000
+          },
+          "after": null,
+          "source": {
+            "db": "logix_ops",
+            "table": "cod_shipments"
+          }
+        }
+      }
+    ],
+    "tombstone_events": [
+      {
+        "key": "LX-DEL-001",
+        "value": null
+      }
+    ],
+    "cdc_hop_statuses": [
+      "CREATED",
+      "IN_TRANSIT",
+      "DELIVERY_FAILED",
+      "COD_COLLECTED"
+    ]
+  },
+  "m2": {
+    "committed_orders": 1,
+    "committed_outbox_events": 1,
+    "injected_failure": "Simulated mid-tx failure",
+    "orders_after_failure": 0,
+    "outbox_after_failure": 0,
+    "routed_message": {
+      "topic": "logix.outbox.event.Shipment",
+      "partition": 3,
+      "offset": 0,
+      "key": "LX-EVIDENCE-1",
+      "value": {
+        "cod_amount_vnd": 620000,
+        "depot_id": "HN-CG",
+        "shipment_id": "LX-EVIDENCE-1",
+        "status": "CREATED",
+        "updated_at_ms": 1764665100000
+      },
+      "headers": {
+        "event_id": "evt-evidence-1",
+        "event_type": "ShipmentCreated"
+      }
+    }
+  },
+  "m3": {
+    "golden_count": 5,
+    "golden_total_cod_vnd": 2650000,
+    "golden_sha256": "f5f296713454475e004e49ab7498628792136ceb80a7d33386b326610398fa56",
+    "merge_count": 5,
+    "merge_total_cod_vnd": 2650000,
+    "merge_sha256": "f5f296713454475e004e49ab7498628792136ceb80a7d33386b326610398fa56",
+    "merge_matches_golden": true,
+    "append_count": 16,
+    "append_total_cod_vnd": 10900000,
+    "append_sha256": "dee53df504e0ee3aac0a9cf1693b59cbd8e6546148a0b3c4fa2dfb324e94b65b",
+    "append_corrupted": true,
+    "append_baseline_count": 12,
+    "append_baseline_total_cod_vnd": 7850000,
+    "append_baseline_sha256": "36500a95a427a657bf933683aac3d732066c0058c726718eccfc95d3eb9b17a9",
+    "replay_extra_rows": 4
+  },
+  "m4": {
+    "lag_while_paused_bytes": 50918,
+    "alert_triggered": true,
+    "lag_after_heartbeat_bytes": 0,
+    "retained_wal_after_drop_bytes": 0
+  },
+  "m5": {
+    "v1_baseline": {
+      "compatible": true,
+      "registered_version": 1,
+      "breaking_fields": [],
+      "reasons": []
+    },
+    "v2_additive_with_default": {
+      "compatible": true,
+      "registered_version": 2,
+      "breaking_fields": [],
+      "reasons": []
+    },
+    "v3_breaking_required_no_default": {
+      "compatible": false,
+      "registered_version": null,
+      "breaking_fields": [
+        "customs_clearance_code"
+      ],
+      "reasons": [
+        "New required field 'customs_clearance_code' has no default"
+      ]
+    },
+    "v4_breaking_type_change": {
+      "compatible": false,
+      "registered_version": null,
+      "breaking_fields": [
+        "cod_amount_vnd"
+      ],
+      "reasons": [
+        "Field 'cod_amount_vnd' changes type from 'int' to 'string'"
+      ]
+    }
+  },
+  "m5_registered_versions": 2,
+  "additional_checks": {
+    "all_crash_positions": [
+      {
+        "crash_after_n": 1,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 1
+      },
+      {
+        "crash_after_n": 2,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 2
+      },
+      {
+        "crash_after_n": 3,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 3
+      },
+      {
+        "crash_after_n": 4,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 4
+      },
+      {
+        "crash_after_n": 5,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 5
+      },
+      {
+        "crash_after_n": 6,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 6
+      },
+      {
+        "crash_after_n": 7,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 7
+      },
+      {
+        "crash_after_n": 8,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 7
+      },
+      {
+        "crash_after_n": 9,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 8
+      },
+      {
+        "crash_after_n": 10,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 9
+      },
+      {
+        "crash_after_n": 11,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 10
+      },
+      {
+        "crash_after_n": 12,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 11
+      },
+      {
+        "crash_after_n": 13,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 12
+      },
+      {
+        "crash_after_n": 14,
+        "merge_matches_golden": true,
+        "replay_extra_rows": 12
+      }
+    ],
+    "falsy_defaults_accepted": true
+  }
+}
