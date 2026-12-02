@@ -55,14 +55,44 @@ def run_delete_visibility_drill(
     # 4. Update hop_shipment_id: IN_TRANSIT -> DELIVERY_FAILED -> COD_COLLECTED
     # 5. Hard-delete delete_shipment_id
     # 6. Compare extract_nightly_batch() vs. read_cdc_events("logix_m1_slot", include_tombstones=True)
-    _ = (seed_path, delete_shipment_id, hop_shipment_id)
+    seed_file = seed_path if seed_path is not None else RAW_DATA_DIR / "logix_shipments_seed.json"
+    shipments = json.loads(Path(seed_file).read_text(encoding="utf-8"))
+    db = SourceDatabase()
+    db.create_replication_slot("logix_m1_slot", start_lsn=0)
+    for shipment in shipments:
+        db.insert_shipment(shipment)
+    for status, timestamp in (
+        ("IN_TRANSIT", 1764661000000),
+        ("DELIVERY_FAILED", 1764662000000),
+        ("COD_COLLECTED", 1764663000000),
+    ):
+        db.update_shipment_status(hop_shipment_id, status, timestamp)
+    db.hard_delete_shipment(delete_shipment_id, 1764664000000)
+
+    batch_rows = db.extract_nightly_batch(since_ts_ms=0)
+    batch_ids = [row["shipment_id"] for row in batch_rows]
+    events = db.read_cdc_events("logix_m1_slot", include_tombstones=True, advance_slot=True)
     return {
-        "batch_shipment_ids": [],
-        "batch_saw_delete": True,
-        "batch_saw_intermediate_failed": True,
-        "cdc_delete_events": [],
-        "tombstone_events": [],
-        "cdc_hop_statuses": [],
+        "batch_shipment_ids": batch_ids,
+        "batch_saw_delete": delete_shipment_id in batch_ids,
+        "batch_saw_intermediate_failed": any(
+            row["shipment_id"] == hop_shipment_id and row["status"] == "DELIVERY_FAILED"
+            for row in batch_rows
+        ),
+        "cdc_delete_events": [
+            event for event in events
+            if event["key"] == delete_shipment_id
+            and isinstance(event["value"], dict) and event["value"]["op"] == "d"
+        ],
+        "tombstone_events": [
+            event for event in events
+            if event["key"] == delete_shipment_id and event["value"] is None
+        ],
+        "cdc_hop_statuses": [
+            event["value"]["after"]["status"] for event in events
+            if event["key"] == hop_shipment_id
+            and isinstance(event["value"], dict) and event["value"]["after"] is not None
+        ],
     }
 
 
@@ -83,9 +113,18 @@ def write_order_and_outbox_atomic(
     inserting the outbox record so the transaction rolls back BOTH writes.
     Return True on commit.
     """
-    # TODO 2: Replace placeholder with atomic transaction implementation.
-    _ = (db, order, event_id, event_type, fail_after_order)
-    return False
+    with db.transaction():
+        db.insert_shipment(order)
+        if fail_after_order:
+            raise RuntimeError("Simulated mid-tx failure")
+        db.insert_outbox_event({
+            "id": event_id,
+            "aggregatetype": "Shipment",
+            "aggregateid": order["shipment_id"],
+            "type": event_type,
+            "payload": order,
+        })
+    return True
 
 
 def route_outbox_event(
@@ -101,9 +140,15 @@ def route_outbox_event(
         - Kafka message value: parsed JSON dict from outbox_record["payload"]
         - Headers: {"event_id": outbox_record["id"], "event_type": outbox_record["type"]}
     """
-    # TODO 3: Replace placeholder with broker.produce(...) call using Outbox Event Router rules.
-    _ = (outbox_record, topic_prefix)
-    return broker.produce("placeholder.topic", key="placeholder", value=None)
+    payload = outbox_record["payload"]
+    if isinstance(payload, str):
+        payload = json.loads(payload)
+    return broker.produce(
+        topic=f"{topic_prefix}.outbox.event.{outbox_record['aggregatetype']}",
+        key=str(outbox_record["aggregateid"]),
+        value=payload,
+        headers={"event_id": outbox_record["id"], "event_type": outbox_record["type"]},
+    )
 
 
 # =============================================================================
